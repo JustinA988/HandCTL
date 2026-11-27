@@ -90,6 +90,10 @@ Your **other hand** holds a sign like a Shift key; while it does, your **main ha
 
 Pick **monitors** in the **Mode** box at the top of the main (Preview) page. Your hands then do nothing at all; only looking at a monitor switches to it (and, with that option on, brings its window to the front). It needs the monitor calibration (Settings → Monitors), but not the "Switch to the monitor I look at" checkbox.
 
+### Desktop switcher + monitor
+
+Pick **desktop switcher + monitor** in the **Mode** box. Only two gestures do anything: pinch and swipe **right** for Win+Ctrl+Left (the virtual desktop to the left), pinch and swipe **left** for Win+Ctrl+Right (the one to the right). Looking at a monitor switches to it, as in monitor switching only. Every other sign does nothing.
+
 ### Cursor mode (optional)
 
 Pick **cursor** in the **Mode** box at the top of the main (Preview) page, or use the tray menu (it applies at once). The hand moves the cursor:

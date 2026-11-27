@@ -194,6 +194,23 @@ def test_monitor_switching_only_ignores_hands_but_still_switches(qapp, desk, mon
     assert config.validate(cfg(control_mode="monitors")) == []
 
 
+def test_desktop_switcher_preset_only_swipes_desktops_and_follows_the_gaze(qapp, desk):
+    from handctl.gestures import Engine
+    from test_gestures import hold, pinch_moving, run, runs
+    c = cfg(**{**CALIBRATED, "monitor_switch": False, "control_mode": config.DESKTOPS})
+    assert config.validate(c) == []
+    for end, key in (((0.75, 0.5), "<cmd>+<ctrl>+<left>"), ((0.25, 0.5), "<cmd>+<ctrl>+<right>")):
+        got = runs(run(Engine(c), pinch_moving(0, (0.5, 0.5), end) + hold("Hand", 1.0, 1.3, end)))
+        assert got == [key], (end, got)  # swipe right: Win+Ctrl+Left; swipe left: Win+Ctrl+Right
+    others = hold("Pinch", 0, 0.5) + hold("Hand", 0.5, 0.8) + hold("Closed_Fist", 0.8, 1.3) + hold("Victory", 1.3, 1.8)
+    assert runs(run(Engine(c), others)) == []  # a pinch let go, a fist, a peace sign: nothing
+    t = Tracker(c)
+    t._start_monitors()
+    for now in (1.0, 1.15, 1.3, 1.45):
+        t._look(now, looking(20), FRAME)
+    assert t.target == "B"  # monitor switching is part of the preset
+
+
 def test_tracker_does_not_switch_while_tracking_is_paused(qapp, desk):
     t = Tracker(cfg(**CALIBRATED), enabled=False)
     t._start_monitors()

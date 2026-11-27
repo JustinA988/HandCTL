@@ -195,7 +195,7 @@ class Engine:
         out = []
         if gesture != self.raw:
             self.raw, self.since = gesture, t
-        if self.cfg["control_mode"] == "actions":
+        if self.cfg["control_mode"] != "cursor":
             hold = self.cfg["action_hold_ms"] / 1000  # nothing is being aimed, so there is no reason to be quick
         else:
             hold = SLOW.get(gesture) or (QUICK_HOLD if gesture in QUICK else self.cfg["hold_ms"] / 1000)
@@ -234,7 +234,7 @@ class Engine:
     def _pick(self, pose, mode=None):
         """(name, mapping) for a pose: the mode's version (`mode`, else the current one) if it has one, else the plain one."""
         mappings = self.cfg["mappings"]
-        prefix = "A:" if self.cfg["control_mode"] == "actions" else ""  # action-only mode never falls back to cursor mappings
+        prefix = {"cursor": "", "actions": "A:"}.get(self.cfg["control_mode"], "D:")  # D: the desktop switcher preset  # action-only mode never falls back to cursor mappings
         mode = mode or self.mode
         names = [f"{prefix}{mode}/{pose}", prefix + pose] if mode else [prefix + pose]
         for name in names:
@@ -245,7 +245,7 @@ class Engine:
 
     def _enter(self, t):
         self.action = self._pick(self.current)
-        if self.cfg["control_mode"] == "actions" and self.current == "Pinch":
+        if self.cfg["control_mode"] != "cursor" and self.current == "Pinch":
             # measured from when the fingers closed: a quick swipe is mostly over before the pinch is confirmed
             since = [p for seen, p in self.trail if seen >= self.since]
             self.swipe = [since[0] if since else None, False, self.mode]

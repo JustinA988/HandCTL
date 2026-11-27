@@ -159,7 +159,7 @@ class Settings(QWidget):
         self.setWindowTitle("handctl settings")
 
         self.fields = {
-            "control_mode": combo(["actions", "cursor", "monitors"]), "action_hold_ms": Slider(100, 1000, 10, 0),
+            "control_mode": combo(list(config.CONTROL_MODES)), "action_hold_ms": Slider(100, 1000, 10, 0),
             "hand_mode": combo(["auto", "one"]), "hand": combo(["Right", "Left"]),
             "mirror": QCheckBox("Mirror camera image"),
             "min_cutoff": Slider(0.1, 5, 0.1, 1), "beta": Slider(0, 20, 0.5, 1),
@@ -338,10 +338,10 @@ class Settings(QWidget):
         cfg.update({key: get(w) for key, w in self.fields.items()})
         cfg["box"] = [w.value() for w in self.box]
         cfg["modes"] = {mode: box.currentText() for mode, box in self.mode_poses.items()}
-        cfg["mappings"] = {
+        cfg["mappings"] = {**cfg["mappings"], **{  # keeps mappings with no row (the desktop switcher preset's swipes)
             name: {"type": kind.currentText(), "value": value.text().strip(), "cooldown_ms": cooldown.value(), "repeat": repeat.isChecked()}
             for name, kind, value, cooldown, repeat in self.rows
-        }
+        }}
         return cfg
 
     def save(self):

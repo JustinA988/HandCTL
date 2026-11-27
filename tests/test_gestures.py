@@ -489,7 +489,7 @@ def test_default_smoothing_balances_steadiness_and_lag():
 
 def test_defaults_are_valid_and_bad_values_rejected():
     assert config.validate(cfg()) == []
-    assert set(config.DEFAULTS["mappings"]) <= set(config.GESTURES + config.ACTION_GESTURES)  # empty slots fall back to the core action
+    assert set(config.DEFAULTS["mappings"]) <= config.KNOWN  # empty slots fall back to the core action
     assert len(config.GESTURES) == 11 + 3 * 10 and all(f"{m}/Pinch" in config.DEFAULTS["mappings"] for m in config.MODES)
     c = cfg(hand_mode="three")
     c["box"] = [0.5, 0, 0.5, 1]

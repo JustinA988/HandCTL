@@ -87,7 +87,13 @@ MAPPINGS.update({  # in action mode, swipes inside a mode move through that mode
     "A:Windows/Swipe_Left": _keys("<cmd>+<ctrl>+<left>", 800),  # previous / next virtual desktop, like a four-finger swipe
     "A:Windows/Swipe_Right": _keys("<cmd>+<ctrl>+<right>", 800),
 })
-KNOWN = set(GESTURES + ACTION_GESTURES)
+# the "desktop switcher + monitor" preset: only pinch-and-swipe sideways does anything (virtual desktops), plus monitor
+# switching by gaze. Swiping toward the right goes to the desktop on the left, as if pushing the current one aside
+DESKTOPS = "desktop switcher + monitor"
+CONTROL_MODES = ("actions", "cursor", "monitors", DESKTOPS)
+MAPPINGS["D:Swipe_Right"] = _keys("<cmd>+<ctrl>+<left>", 400)
+MAPPINGS["D:Swipe_Left"] = _keys("<cmd>+<ctrl>+<right>", 400)
+KNOWN = set(GESTURES + ACTION_GESTURES + ["D:Swipe_Right", "D:Swipe_Left"])
 # earlier defaults that have since changed, by their old value. load() drops a saved mapping still holding its old default,
 # so untouched settings get today's set while mappings the user changed stay
 _OLD = {
@@ -223,8 +229,8 @@ def validate(cfg):
     x0, y0, x1, y1 = cfg["box"]
     if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
         errors.append("Cursor area: left/top must be smaller than right/bottom, all between 0 and 1.")
-    if cfg["control_mode"] not in ("cursor", "actions", "monitors"):
-        errors.append("Control mode must be cursor, actions or monitors.")
+    if cfg["control_mode"] not in CONTROL_MODES:
+        errors.append(f"Control mode must be one of: {', '.join(CONTROL_MODES)}.")
     if cfg["hand_mode"] not in ("auto", "one") or cfg["hand"] not in ("Right", "Left"):
         errors.append("Hand mode must be auto or one, and the pointer hand Right or Left.")
     errors += _mode_errors(cfg["modes"])

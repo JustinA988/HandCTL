@@ -89,7 +89,8 @@ class Tracker(QThread):
         self.faces = (0.0, [])  # when the faces were last seen, and their boxes in the same coordinates as the hands
         self.found = 0  # hands in the last frame, after dropping phantoms
         self.monitors_only = cfg["control_mode"] == "monitors"  # hands do nothing; the gaze still switches monitors
-        self.switching = (cfg["monitor_switch"] or self.monitors_only) and len(cfg[config.gaze_key(cfg)]) >= 2
+        gaze_on = cfg["monitor_switch"] or cfg["control_mode"] in ("monitors", config.DESKTOPS)  # these presets include it
+        self.switching = gaze_on and len(cfg[config.gaze_key(cfg)]) >= 2
         self.face = face or self.switching  # whether the gaze is needed; the face is read either way
         self.selector = self.target = None  # which monitor the user looks at, once monitor switching has started
 
@@ -303,6 +304,8 @@ class Tracker(QThread):
                           else f"{side}: not in view" for side in self.engines)
         if self.cfg["control_mode"] == "actions":
             seen += " | ACTION-ONLY (cursor off)"
+        elif self.cfg["control_mode"] == config.DESKTOPS:
+            seen += " | DESKTOP SWITCHER + MONITOR (pinch and swipe left/right)"
         elif self.monitors_only:
             seen += " | MONITOR SWITCHING ONLY (hands do nothing)"
         if self.mode:
