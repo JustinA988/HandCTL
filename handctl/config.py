@@ -87,10 +87,13 @@ MAPPINGS.update({  # in action mode, swipes inside a mode move through that mode
     "A:Windows/Swipe_Left": _keys("<cmd>+<ctrl>+<left>", 800),  # previous / next virtual desktop, like a four-finger swipe
     "A:Windows/Swipe_Right": _keys("<cmd>+<ctrl>+<right>", 800),
 })
-# the "desktop switcher + monitor" preset: only pinch-and-swipe sideways does anything (virtual desktops), plus monitor
-# switching by gaze. Swiping toward the right goes to the desktop on the left, as if pushing the current one aside
+# the desktop switcher presets: only a quick sideways flick of an open hand does anything (virtual desktops); the
+# "+ monitor" one also switches monitors by gaze. Flicking toward the right goes to the desktop on the left, as if
+# pushing the current one aside
+DESKTOP_ONLY = "desktop switcher"
 DESKTOPS = "desktop switcher + monitor"
-CONTROL_MODES = ("actions", "cursor", "monitors", DESKTOPS)
+DESKTOP_MODES = (DESKTOP_ONLY, DESKTOPS)
+CONTROL_MODES = ("actions", "cursor", "monitors", DESKTOP_ONLY, DESKTOPS)
 MAPPINGS["D:Swipe_Right"] = _keys("<cmd>+<ctrl>+<left>", 400)
 MAPPINGS["D:Swipe_Left"] = _keys("<cmd>+<ctrl>+<right>", 400)
 KNOWN = set(GESTURES + ACTION_GESTURES + ["D:Swipe_Right", "D:Swipe_Left"])

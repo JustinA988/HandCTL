@@ -17,7 +17,7 @@ from PySide6.QtGui import QImage
 
 from . import actions, config
 from .gaze import Selector, face_box, face_part, gaze
-from .gestures import GRACE, Classifier, Engine, ModeSelector, anchor, assign, cut_off
+from .gestures import GRACE, Classifier, Engine, Flick, ModeSelector, anchor, assign, cut_off
 
 MODEL = Path(__file__).parent / "models" / "gesture_recognizer.task"
 FACE_MODEL = MODEL.with_name("face_landmarker.task")
@@ -89,6 +89,7 @@ class Tracker(QThread):
         self.faces = (0.0, [])  # when the faces were last seen, and their boxes in the same coordinates as the hands
         self.found = 0  # hands in the last frame, after dropping phantoms
         self.monitors_only = cfg["control_mode"] == "monitors"  # hands do nothing; the gaze still switches monitors
+        self.flicks = {side: Flick() for side in self.engines} if cfg["control_mode"] in config.DESKTOP_MODES else {}
         gaze_on = cfg["monitor_switch"] or cfg["control_mode"] in ("monitors", config.DESKTOPS)  # these presets include it
         self.switching = gaze_on and len(cfg[config.gaze_key(cfg)]) >= 2
         self.face = face or self.switching  # whether the gaze is needed; the face is read either way
@@ -212,12 +213,17 @@ class Tracker(QThread):
                 self.error.emit(f"Monitor switch failed: {e}")
 
     def _step(self, t, hands):
-        if not self.enabled or self.monitors_only:
+        if not self.enabled or self.monitors_only or self.flicks:
             self._release()
             for engine in self.engines.values():
                 engine.reset()
             self.mode, self._mode_hand = None, None
             self.modes.reset()
+            for side, flick in self.flicks.items():  # the desktop switchers: an open-hand flick is the only input
+                hand = hands.get(side) if self.enabled else None
+                swipe = flick.update(t, hand and hand["pos"], bool(hand) and hand["gesture"] == "Hand")
+                if swipe:
+                    self._execute(("run", self.cfg["mappings"]["D:" + swipe]))
             return
         mode_side = self._mode_side(t)
         self.mode = self.modes.update(t, hands[mode_side]["gesture"] if mode_side in hands else None) if mode_side else None
@@ -304,8 +310,8 @@ class Tracker(QThread):
                           else f"{side}: not in view" for side in self.engines)
         if self.cfg["control_mode"] == "actions":
             seen += " | ACTION-ONLY (cursor off)"
-        elif self.cfg["control_mode"] == config.DESKTOPS:
-            seen += " | DESKTOP SWITCHER + MONITOR (pinch and swipe left/right)"
+        elif self.flicks:
+            seen += f" | {self.cfg['control_mode'].upper()} (flick an open hand left or right)"
         elif self.monitors_only:
             seen += " | MONITOR SWITCHING ONLY (hands do nothing)"
         if self.mode:

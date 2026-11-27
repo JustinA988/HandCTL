@@ -194,21 +194,44 @@ def test_monitor_switching_only_ignores_hands_but_still_switches(qapp, desk, mon
     assert config.validate(cfg(control_mode="monitors")) == []
 
 
-def test_desktop_switcher_preset_only_swipes_desktops_and_follows_the_gaze(qapp, desk):
-    from handctl.gestures import Engine
-    from test_gestures import hold, pinch_moving, run, runs
-    c = cfg(**{**CALIBRATED, "monitor_switch": False, "control_mode": config.DESKTOPS})
-    assert config.validate(c) == []
-    for end, key in (((0.75, 0.5), "<cmd>+<ctrl>+<left>"), ((0.25, 0.5), "<cmd>+<ctrl>+<right>")):
-        got = runs(run(Engine(c), pinch_moving(0, (0.5, 0.5), end) + hold("Hand", 1.0, 1.3, end)))
-        assert got == [key], (end, got)  # swipe right: Win+Ctrl+Left; swipe left: Win+Ctrl+Right
-    others = hold("Pinch", 0, 0.5) + hold("Hand", 0.5, 0.8) + hold("Closed_Fist", 0.8, 1.3) + hold("Victory", 1.3, 1.8)
-    assert runs(run(Engine(c), others)) == []  # a pinch let go, a fist, a peace sign: nothing
-    t = Tracker(c)
-    t._start_monitors()
-    for now in (1.0, 1.15, 1.3, 1.45):
-        t._look(now, looking(20), FRAME)
-    assert t.target == "B"  # monitor switching is part of the preset
+def sweep(t, start, x0, x1, gesture="Hand", seconds=0.25, y=0.5):
+    """Hand frames moving from x0 to x1 in `seconds`, at 30 frames a second; returns the frames and the end time."""
+    n = round(seconds / 0.033)
+    return [(start + i * 0.033, {"Right": {"gesture": gesture, "pos": (x0 + (x1 - x0) * i / n, y)}}) for i in range(n + 1)], \
+        start + seconds
+
+
+def flicks(t, frames, done):
+    for now, hands in frames:
+        t._step(now, hands)
+    return [e[1]["value"] for e in done]
+
+
+def test_desktop_switchers_take_an_open_hand_flick_and_nothing_else(qapp, desk, monkeypatch):
+    done = []
+    monkeypatch.setattr(actions, "execute", lambda event, cfg: done.append(event))
+    for mode in config.DESKTOP_MODES:
+        c = cfg(**{**CALIBRATED, "monitor_switch": False, "control_mode": mode})
+        assert config.validate(c) == []
+        t = Tracker(c)
+        done.clear()
+        right, now = sweep(t, 0.0, 0.3, 0.7)
+        assert flicks(t, right, done) == ["<cmd>+<ctrl>+<left>"]  # flick right: Win+Ctrl+Left
+        back, now = sweep(t, now, 0.7, 0.3, seconds=0.3)
+        assert flicks(t, back, done) == ["<cmd>+<ctrl>+<left>"]  # bringing the hand back doesn't swipe the other way
+        left, now = sweep(t, now + 1.5, 0.7, 0.3)
+        assert flicks(t, left, done)[-1] == "<cmd>+<ctrl>+<right>"  # a flick left, later: Win+Ctrl+Right
+        done.clear()
+        slow, now = sweep(t, now + 2, 0.3, 0.7, seconds=1.5)  # moving the hand across slowly
+        fist, now = sweep(t, now + 2, 0.3, 0.7, gesture="Closed_Fist")  # a fist, or a pinch, sweeping
+        down, now = sweep(t, now + 2, 0.5, 0.5)  # still
+        diagonal = [(s, {"Right": {"gesture": "Hand", "pos": (0.3 + i * 0.03, 0.2 + i * 0.05)}}) for i, s in enumerate(
+            [now + 2 + i * 0.033 for i in range(9)])]
+        assert flicks(t, slow + fist + down + diagonal, done) == []
+        t._start_monitors()
+        for at in (20.0, 20.15, 20.3, 20.45):
+            t._look(at, looking(20), FRAME)
+        assert (t.target == "B") == (mode == config.DESKTOPS), mode  # only the "+ monitor" one switches monitors
 
 
 def test_tracker_does_not_switch_while_tracking_is_paused(qapp, desk):

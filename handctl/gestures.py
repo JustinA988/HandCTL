@@ -128,6 +128,39 @@ class ModeSelector:
         return self.mode
 
 
+class Flick:
+    """Desktop switcher presets: a quick sideways sweep of an open hand is one swipe. An open palm is what the camera's
+    hand detector finds most reliably, and a sweep needs no finger shape at all. To keep ordinary hand movement from
+    firing, the hand must cross SPAN of the picture within WINDOW seconds, mostly sideways; and the stroke that brings the
+    hand back is ignored (no swipe the other way for REVERSE seconds)."""
+    SPAN, WINDOW = 0.2, 0.35  # at least a fifth of the picture's width in a third of a second
+    LOCK, REVERSE = 0.6, 1.2  # seconds before the next swipe the same way / the other way
+
+    def __init__(self):
+        self.trail = deque()
+        self.last = (None, -math.inf)  # direction and time of the last swipe
+
+    def update(self, t, pos, open_hand):
+        """pos: palm centre (0-1 of the picture), or None when the hand isn't seen. Returns "Swipe_Left", "Swipe_Right"
+        or None."""
+        if pos is None or not open_hand:
+            self.trail.clear()
+            return None
+        self.trail.append((t, pos))
+        while t - self.trail[0][0] > self.WINDOW:
+            self.trail.popleft()
+        dx, dy = pos[0] - self.trail[0][1][0], pos[1] - self.trail[0][1][1]
+        if abs(dx) < self.SPAN or abs(dx) < 2 * abs(dy):
+            return None
+        swipe = "Swipe_Right" if dx > 0 else "Swipe_Left"
+        direction, at = self.last
+        if t - at < (self.LOCK if swipe == direction else self.REVERSE):
+            return None
+        self.trail.clear()
+        self.last = (swipe, t)
+        return swipe
+
+
 def _alpha(cutoff, dt):
     r = 2 * math.pi * cutoff * dt
     return r / (r + 1)
