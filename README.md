@@ -86,9 +86,13 @@ Your **other hand** holds a sign like a Shift key; while it does, your **main ha
 | Thumbs down | Undo | (volume down) | Minimize |
 | Pinch and move left / right | (tabs) | Previous / next track | Previous / next desktop |
 
+### Monitor switching only
+
+Pick **monitors** in the **Mode** box at the top of the main (Preview) page. Your hands then do nothing at all; only looking at a monitor switches to it (and, with that option on, brings its window to the front). It needs the monitor calibration (Settings → Monitors), but not the "Switch to the monitor I look at" checkbox.
+
 ### Cursor mode (optional)
 
-Turn it on under **Settings → Hands → Control mode** or from the tray menu (it applies at once). The hand moves the cursor:
+Pick **cursor** in the **Mode** box at the top of the main (Preview) page, or use the tray menu (it applies at once). The hand moves the cursor:
 
 | Gesture | Action |
 |---|---|
