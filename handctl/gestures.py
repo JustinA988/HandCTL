@@ -131,34 +131,41 @@ class ModeSelector:
 class Flick:
     """Desktop switcher presets: a quick sideways sweep of an open hand is one swipe. An open palm is what the camera's
     hand detector finds most reliably, and a sweep needs no finger shape at all. To keep ordinary hand movement from
-    firing, the hand must cross SPAN of the picture within WINDOW seconds, mostly sideways; and the stroke that brings the
-    hand back is ignored (no swipe the other way for REVERSE seconds)."""
+    firing, the hand must cross SPAN of the picture within WINDOW seconds, mostly sideways. After a flick, the next one
+    waits until the hand has come to rest: bringing the hand back is one movement with the flick and is ignored, while a
+    flick back made from rest counts at once, in either direction."""
     SPAN, WINDOW = 0.2, 0.35  # at least a fifth of the picture's width in a third of a second
-    LOCK, REVERSE = 0.6, 1.2  # seconds before the next swipe the same way / the other way
+    STILL, GAP = 0.03, 0.15  # at rest: moved under 3% of the picture for GAP seconds. A dropout under GAP is ignored
 
     def __init__(self):
         self.trail = deque()
-        self.last = (None, -math.inf)  # direction and time of the last swipe
+        self.armed, self.seen = True, -math.inf
 
     def update(self, t, pos, open_hand):
         """pos: palm centre (0-1 of the picture), or None when the hand isn't seen. Returns "Swipe_Left", "Swipe_Right"
         or None."""
         if pos is None or not open_hand:
-            self.trail.clear()
+            # a fast hand blurs: a missed or misread frame or two mid-flick mustn't throw the flick away
             return None
+        if t - self.seen > self.GAP:  # the hand was away (or not open) for a while: start fresh
+            self.trail.clear()
+            self.armed = True
+        self.seen = t
         self.trail.append((t, pos))
         while t - self.trail[0][0] > self.WINDOW:
             self.trail.popleft()
+        if not self.armed:
+            recent = [p for s, p in self.trail if t - s <= self.GAP]
+            if t - self.trail[0][0] >= self.GAP and max(math.dist(p, pos) for p in recent) < self.STILL:
+                self.armed = True  # come to rest: ready for the next flick
+                self.trail = deque([(t, pos)])
+            return None
         dx, dy = pos[0] - self.trail[0][1][0], pos[1] - self.trail[0][1][1]
         if abs(dx) < self.SPAN or abs(dx) < 2 * abs(dy):
             return None
-        swipe = "Swipe_Right" if dx > 0 else "Swipe_Left"
-        direction, at = self.last
-        if t - at < (self.LOCK if swipe == direction else self.REVERSE):
-            return None
-        self.trail.clear()
-        self.last = (swipe, t)
-        return swipe
+        self.armed = False
+        self.trail = deque([(t, pos)])
+        return "Swipe_Right" if dx > 0 else "Swipe_Left"
 
 
 def _alpha(cutoff, dt):

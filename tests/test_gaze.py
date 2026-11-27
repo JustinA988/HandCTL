@@ -219,8 +219,14 @@ def test_desktop_switchers_take_an_open_hand_flick_and_nothing_else(qapp, desk, 
         assert flicks(t, right, done) == ["<cmd>+<ctrl>+<left>"]  # flick right: Win+Ctrl+Left
         back, now = sweep(t, now, 0.7, 0.3, seconds=0.3)
         assert flicks(t, back, done) == ["<cmd>+<ctrl>+<left>"]  # bringing the hand back doesn't swipe the other way
-        left, now = sweep(t, now + 1.5, 0.7, 0.3)
-        assert flicks(t, left, done)[-1] == "<cmd>+<ctrl>+<right>"  # a flick left, later: Win+Ctrl+Right
+        rest, now = sweep(t, now, 0.3, 0.3, seconds=0.2)
+        again, now = sweep(t, now, 0.3, 0.7)  # from rest, at once: the same way again
+        assert flicks(t, rest + again, done) == ["<cmd>+<ctrl>+<left>"] * 2
+        rest, now = sweep(t, now, 0.7, 0.7, seconds=0.2)
+        left, now = sweep(t, now, 0.7, 0.3)  # flicking back from where the hand stopped, well under a second later
+        assert flicks(t, rest + left, done)[-1] == "<cmd>+<ctrl>+<right>"  # flick left: Win+Ctrl+Right
+        blur = [(s, {} if i in (3, 4) else h) for i, (s, h) in enumerate(sweep(t, now + 1, 0.3, 0.7)[0])]
+        assert flicks(t, blur, done)[-1] == "<cmd>+<ctrl>+<left>"  # two lost frames mid-flick still count
         done.clear()
         slow, now = sweep(t, now + 2, 0.3, 0.7, seconds=1.5)  # moving the hand across slowly
         fist, now = sweep(t, now + 2, 0.3, 0.7, gesture="Closed_Fist")  # a fist, or a pinch, sweeping
