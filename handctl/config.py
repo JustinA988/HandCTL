@@ -108,7 +108,8 @@ DEFAULTS = {
     "version": 8,  # bump when mapping names change; load() then adds the new defaults (and resets very old settings)
     "camera": 0,
     "hand": "Right",  # with both hands in view, this one moves the cursor and the other one picks the mode
-    "control_mode": "actions",  # "actions": gestures only trigger actions; "cursor" (optional): the hand moves the cursor
+    "control_mode": "actions",  # "actions": gestures only trigger actions; "cursor": the hand moves the cursor;
+    # "monitors": hands do nothing, only looking at a monitor switches to it
     "action_hold_ms": 150,  # action-only mode: how long any pose must be held (replayed: 100 let a relaxed hand fire)
     "hand_mode": "auto",  # "auto": one hand in view does everything, two split the work; "one": only ever one hand
     "wizard_done": False,  # the first-run setup wizard opens until this is true
@@ -222,8 +223,8 @@ def validate(cfg):
     x0, y0, x1, y1 = cfg["box"]
     if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
         errors.append("Cursor area: left/top must be smaller than right/bottom, all between 0 and 1.")
-    if cfg["control_mode"] not in ("cursor", "actions"):
-        errors.append("Control mode must be cursor or actions.")
+    if cfg["control_mode"] not in ("cursor", "actions", "monitors"):
+        errors.append("Control mode must be cursor, actions or monitors.")
     if cfg["hand_mode"] not in ("auto", "one") or cfg["hand"] not in ("Right", "Left"):
         errors.append("Hand mode must be auto or one, and the pointer hand Right or Left.")
     errors += _mode_errors(cfg["modes"])

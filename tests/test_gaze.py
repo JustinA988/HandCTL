@@ -180,6 +180,20 @@ def test_head_only_follows_the_head_turn_and_a_switch_waits_for_the_gesture(qapp
     assert t.target == "A"  # done: the switch happens straight away
 
 
+def test_monitor_switching_only_ignores_hands_but_still_switches(qapp, desk, monkeypatch):
+    done = []
+    monkeypatch.setattr(actions, "execute", lambda event, cfg: done.append(event))
+    t = Tracker(cfg(**{**CALIBRATED, "monitor_switch": False, "control_mode": "monitors"}))  # the checkbox isn't needed
+    t._start_monitors()
+    for i in range(20):
+        t._step(i * 0.033, {"Right": {"gesture": "Pinch", "pos": (0.5, 0.5)}})
+    assert done == []  # a pinch held for over half a second does nothing
+    for now in (1.0, 1.15, 1.3, 1.45):
+        t._look(now, looking(20), FRAME)
+    assert t.target == "B"
+    assert config.validate(cfg(control_mode="monitors")) == []
+
+
 def test_tracker_does_not_switch_while_tracking_is_paused(qapp, desk):
     t = Tracker(cfg(**CALIBRATED), enabled=False)
     t._start_monitors()

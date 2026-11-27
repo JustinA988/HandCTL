@@ -23,8 +23,10 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 CONTROL_HELP = (
     "Actions (the default): gestures only trigger actions and never move the cursor. Simple ones are a single sign "
     "(peace sign = play/pause); ones with a direction are a sign plus a movement (pinch and move left/right = change tab, "
-    "point and move up/down = scroll). Cursor (optional): your hand moves the cursor and clicks. This applies at once; "
-    "you can also switch from the tray menu. The Gestures tab has a separate set of gestures for each."
+    "point and move up/down = scroll). Cursor: your hand moves the cursor and clicks. Monitors: hands do nothing; only "
+    "looking at a monitor switches to it (calibrate under Monitors first). Pick the mode at the top of the Preview tab; "
+    "it applies at once. "
+    "You can also switch actions/cursor from the tray menu. The Gestures tab has a separate set of gestures for each."
 )
 HANDS_HELP = (
     "Auto: both hands are tracked. With one hand in view, it does everything (the core gestures). With both in view, "
@@ -157,7 +159,7 @@ class Settings(QWidget):
         self.setWindowTitle("handctl settings")
 
         self.fields = {
-            "control_mode": combo(["cursor", "actions"]), "action_hold_ms": Slider(100, 1000, 10, 0),
+            "control_mode": combo(["actions", "cursor", "monitors"]), "action_hold_ms": Slider(100, 1000, 10, 0),
             "hand_mode": combo(["auto", "one"]), "hand": combo(["Right", "Left"]),
             "mirror": QCheckBox("Mirror camera image"),
             "min_cutoff": Slider(0.1, 5, 0.1, 1), "beta": Slider(0, 20, 0.5, 1),
@@ -185,6 +187,8 @@ class Settings(QWidget):
         rescan = QPushButton("Refresh")
         rescan.clicked.connect(self.refresh_cameras)
         pick = QHBoxLayout()
+        pick.addWidget(QLabel("Mode"))
+        pick.addWidget(f["control_mode"])  # on the main page: actions, cursor, or monitor switching only
         pick.addWidget(QLabel("Camera"))
         pick.addWidget(self.camera, 1)
         pick.addWidget(rescan)
@@ -219,7 +223,7 @@ class Settings(QWidget):
         sub = QTabWidget()
         self.mode_poses = {mode: combo(config.MODE_POSES) for mode in config.MODES}
         sub.addTab(form(
-            ("Control mode", f["control_mode"]), CONTROL_HELP,
+            CONTROL_HELP,
             ("Hand mode", f["hand_mode"]), ("Main hand", f["hand"]), f["mirror"], HANDS_HELP,
             *[(f"{mode} mode: other hand makes", box) for mode, box in self.mode_poses.items()],
         ), "Hands")
@@ -308,7 +312,7 @@ class Settings(QWidget):
             w.setValue(v)
         for mode, box in self.mode_poses.items():
             box.setCurrentText(cfg["modes"][mode])
-        self.set_picker.setCurrentIndex(1 if cfg["control_mode"] == "actions" else 0)  # show the set that is in use
+        self.set_picker.setCurrentIndex(0 if cfg["control_mode"] == "cursor" else 1)  # show the set that is in use
         eyes, head = len(cfg["monitor_gaze"]), len(cfg["monitor_head"])
         self.monitor_note.setText(f"Calibrated monitors: {eyes} for eyes, {head} for head. Places to ignore: "
                                   f"{len(cfg[config.gaze_key(cfg, ignore=True)])}. "
@@ -410,7 +414,7 @@ class App:
         self.apply(cfg)
         # only these two widgets: a full load() would throw away edits not saved yet
         self.settings.fields["control_mode"].setCurrentText(mode)
-        self.settings.set_picker.setCurrentIndex(1 if mode == "actions" else 0)
+        self.settings.set_picker.setCurrentIndex(0 if mode == "cursor" else 1)
 
     def run_wizard(self):
         self.show_settings()

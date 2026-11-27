@@ -88,7 +88,8 @@ class Tracker(QThread):
         self.last = {}  # side -> (time, position) it was last seen at
         self.faces = (0.0, [])  # when the faces were last seen, and their boxes in the same coordinates as the hands
         self.found = 0  # hands in the last frame, after dropping phantoms
-        self.switching = cfg["monitor_switch"] and len(cfg[config.gaze_key(cfg)]) >= 2
+        self.monitors_only = cfg["control_mode"] == "monitors"  # hands do nothing; the gaze still switches monitors
+        self.switching = (cfg["monitor_switch"] or self.monitors_only) and len(cfg[config.gaze_key(cfg)]) >= 2
         self.face = face or self.switching  # whether the gaze is needed; the face is read either way
         self.selector = self.target = None  # which monitor the user looks at, once monitor switching has started
 
@@ -166,6 +167,8 @@ class Tracker(QThread):
         """Monitor switching starts on the monitor the cursor is on, so nothing jumps at launch."""
         actions.look_at(None)
         if not self.switching:
+            if self.monitors_only:
+                self.error.emit("Monitor switching only needs a calibration first: Settings > Monitors > Calibrate monitors.")
             return
         rects = actions.monitors()
         points = {name: tuple(p) for name, p in self.cfg[config.gaze_key(self.cfg)].items() if name in rects}
@@ -208,7 +211,7 @@ class Tracker(QThread):
                 self.error.emit(f"Monitor switch failed: {e}")
 
     def _step(self, t, hands):
-        if not self.enabled:
+        if not self.enabled or self.monitors_only:
             self._release()
             for engine in self.engines.values():
                 engine.reset()
@@ -300,6 +303,8 @@ class Tracker(QThread):
                           else f"{side}: not in view" for side in self.engines)
         if self.cfg["control_mode"] == "actions":
             seen += " | ACTION-ONLY (cursor off)"
+        elif self.monitors_only:
+            seen += " | MONITOR SWITCHING ONLY (hands do nothing)"
         if self.mode:
             seen += f" | MODE: {self.mode}"
         if self.selector:
