@@ -171,6 +171,8 @@ Settings are stored in `%APPDATA%\handctl\config.json`. You can edit it by hand 
 
 ## If the cursor lags
 
+- handctl tells Windows not to slow it down while its window is hidden (on another virtual desktop or minimized). Without that, Windows cut hand tracking to about a sixth of its speed there (12 ms a frame became 69 ms).
+
 - The delay between your hand and the cursor is the camera frame plus about 12 to 35 ms of hand tracking, plus the smoothing. Smoothing is the part you control: under **Settings → Cursor**, raise **Responsiveness** (and **Steadiness**) for less lag, lower them for less jitter. Simulated lag at 30 FPS for a slow hand movement: Steadiness 5 / Responsiveness 20 trails about 17 ms, 1 / 10 about 38 ms, 0.5 / 2 about 96 ms.
 - **Hand mode: one** is the fastest setting (about 9 ms a frame faster than auto while two hands are in view).
 - Keep the room lit: in dim light cameras drop their frame rate, which adds delay however fast the app is.

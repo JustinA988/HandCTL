@@ -1,6 +1,7 @@
 """Entry point: tray icon, settings window, global hotkey toggle. Run with `python -m handctl`."""
 import copy
 import ctypes
+from ctypes import wintypes
 import logging
 import sys
 import winreg
@@ -474,6 +475,21 @@ def already_running():
     return ctypes.get_last_error() == 183  # ERROR_ALREADY_EXISTS
 
 
+class _Throttling(ctypes.Structure):
+    _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG), ("StateMask", wintypes.ULONG)]
+
+
+def keep_full_speed():
+    """Opt out of Windows power throttling. Without it, Windows slows the process down whenever its window isn't on
+    screen (another virtual desktop, minimized): measured here, hand tracking went from 12 to 69 ms a frame, so gestures
+    lagged or went unseen. Returns True if Windows accepted it."""
+    # shortcut: Windows-only (SetProcessInformation, Windows 10 1709+); replace when porting to macOS/Linux
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    state = _Throttling(1, 0x1, 0)  # version 1; control EXECUTION_SPEED; state 0 = never throttle it
+    return bool(kernel32.SetProcessInformation(kernel32.GetCurrentProcess(), 4, ctypes.byref(state), ctypes.sizeof(state)))
+
+
 def self_check():
     """`handctl --check`: proves this copy is complete (both models load and run, monitors can be read) without
     touching the camera, mouse or keyboard. Returns the exit code: 0 = OK. Details go to handctl-check.log in the temp folder."""
@@ -513,6 +529,8 @@ def main():
         if "--tray" not in sys.argv:  # silent at login (autostart), visible when the user double-clicks
             QMessageBox.information(None, "handctl", "handctl is already running. Look for its tray icon.")
         return
+    if not keep_full_speed():
+        logging.warning("Windows refused to stop power throttling: tracking may slow down while the window is hidden")
     # Closing the settings window quits the app (Settings.closeEvent); minimizing doesn't. Tray Quit also works.
     app = App(qapp)
     if "--tray" not in sys.argv:

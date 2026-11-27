@@ -1,6 +1,11 @@
 from handctl import config
 
 
+def test_windows_accepts_the_power_throttling_opt_out():
+    from handctl.__main__ import keep_full_speed
+    assert keep_full_speed()  # (only changes this test process's own scheduling)
+
+
 def test_slider_values_round_trip(qapp):
     from handctl.__main__ import Slider
     s = Slider(0.1, 5, 0.1, 1)
